@@ -42,6 +42,7 @@ include("Defaults.jl")  # Include first to allow for docstring interpolation wit
 include("utility/util.jl")
 include("utility/diffable_threads.jl")
 include("utility/eigh.jl")
+include("utility/batched_gpu_svd.jl")
 include("utility/svd.jl")
 include("utility/qr.jl")
 include("utility/rotations.jl")
@@ -127,7 +128,7 @@ include("algorithms/select_algorithm.jl")
 
 using .Defaults: set_scheduler!
 export set_scheduler!
-export EighAdjoint, IterEigh, SVDAdjoint, IterSVD, QRAdjoint
+export EighAdjoint, IterEigh, SVDAdjoint, IterSVD, BatchedGPUSVD, QRAdjoint
 export CTMRGEnv, SequentialCTMRG, SimultaneousCTMRG
 export FixedSpaceTruncation, SiteDependentTruncation
 export HalfInfiniteProjector, FullInfiniteProjector

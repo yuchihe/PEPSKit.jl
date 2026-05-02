@@ -86,6 +86,7 @@ const SVD_FWD_SYMBOLS = IdDict{Symbol, Any}(
     :bisection => LAPACK_Bisection,
     :jacobi => LAPACK_Jacobi,
     :iterative => (; tol = 1.0e-14, krylovdim = 25, kwargs...) -> IterSVD(; alg = GKL(; tol, krylovdim), kwargs...),
+    :batched_gpu => BatchedGPUSVD,
 )
 const SVD_RRULE_SYMBOLS = IdDict{Symbol, Type{<:Any}}(
     :full => FullSVDPullback, :trunc => TruncSVDPullback,
@@ -96,6 +97,16 @@ function SVDAdjoint(; fwd_alg = (;), rrule_alg = (;))
     # parse forward SVD algorithm
     fwd_algorithm = if fwd_alg isa NamedTuple
         fwd_kwargs = (; alg = Defaults.svd_fwd_alg, fwd_alg...) # overwrite with specified kwargs
+
+        # `batched_svd=true` is a convenience shortcut that promotes the chosen
+        # CPU algorithm to `BatchedGPUSVD`. It only takes effect when the tensor
+        # storage actually lives on the GPU; otherwise the original alg is used
+        # via the `cpu_fallback` path inside `BatchedGPUSVD`.
+        if get(fwd_kwargs, :batched_svd, false) === true
+            fwd_kwargs = merge(fwd_kwargs, (; alg = :batched_gpu))
+        end
+        fwd_kwargs = Base.structdiff(fwd_kwargs, (; batched_svd = nothing))
+
         haskey(SVD_FWD_SYMBOLS, fwd_kwargs.alg) ||
             throw(ArgumentError("unknown forward algorithm: $(fwd_kwargs.alg)"))
         fwd_type = SVD_FWD_SYMBOLS[fwd_kwargs.alg]
